@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>YOKUŞ Freeride</title>
+<meta name="description" content="Tarayıcıda oynanan freeride bisiklet oyunu. Dev şehir, orman ve kanyon. Oda koduyla arkadaşlarınla birlikte sür.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0c1a1e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta property="og:title" content="YOKUŞ Freeride">
+<meta property="og:description" content="Tarayıcıda oyna: dev şehir, orman, kanyon. Arkadaşlarınla aynı odada sür.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://omerthebatman-gif.github.io/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+@font-face{font-family:S;src:url(SemiBold.woff);font-weight:600;font-display:block}
+@font-face{font-family:S;src:url(Black.woff);font-weight:900;font-display:block}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0c1a1e;color:#efe8d8;font:600 20px/1.35 S,"Arial Narrow",sans-serif;overflow:hidden;touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+canvas{display:block;outline:0;position:fixed;inset:0}
+#boot{position:fixed;inset:0;background:#0c1a1e url(hero.jpg) 62% 40%/cover;display:flex;flex-direction:column;justify-content:space-between;padding:max(28px,5vh) max(32px,6vw)}
+#boot::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0c1a1ecc 0,#0c1a1e66 38%,#0c1a1e00 62%),linear-gradient(0deg,#0c1a1eee 0,#0c1a1e00 42%)}
+#boot>*{position:relative}
+h1{margin:0;font-weight:900;font-size:min(27vh,19vw);line-height:.86}
+h1 span{display:block;color:#f26a1b;font-size:.3em;line-height:1.3}
+.go{max-width:520px}
+#note{min-height:1.4em;margin:0 0 10px;font-size:max(18px,min(3.6vh,24px))}
+#bar{height:10px;border-radius:5px;background:#efe8d833;overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:#f26a1b;border-radius:5px}
+button{font:900 max(22px,min(6vh,38px))/1 S,sans-serif;color:#efe8d8;background:#f26a1b;border:0;border-radius:14px;padding:.55em 1.6em;min-height:56px;cursor:pointer}
+button:hover{background:#ff7d30}button:focus-visible,input:focus-visible{outline:3px solid #efe8d8;outline-offset:2px}
+[hidden]{display:none!important}
+.cover{position:fixed;inset:0;background:#0c1a1ef2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;font-size:24px}
+#ask{justify-content:flex-start;padding-top:max(20px,8vh)}
+#ask div{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+#ask input{font:900 34px/1 S,sans-serif;text-align:center;width:min(74vw,360px);height:64px;border-radius:12px;border:3px solid #f26a1b;background:#050f11;color:#efe8d8;user-select:text;-webkit-user-select:text}
+#ask button{font-size:26px;min-height:64px}#ask .no{background:#1b3840}
+#turn svg{width:92px;height:92px}
+@media (orientation:portrait){#boot{background-position:78% 50%}h1{font-size:27vw}}
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0">Tarayıcın bu oyunu açamıyor.</canvas>
+<div id="boot">
+  <h1>YOKUŞ<span>FREERIDE</span></h1>
+  <div class="go">
+    <p id="note">Oyun iniyor…</p>
+    <div id="bar"><i></i></div>
+    <button id="play" hidden>OYNA</button>
+  </div>
+</div>
+<div id="ask" class="cover" hidden><label for="askin" id="askl"></label><div><input id="askin" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done"><button id="askok">TAMAM</button><button id="askno" class="no">VAZGEÇ</button></div></div>
+<div id="turn" class="cover" hidden><svg viewBox="0 0 92 92" fill="none" stroke="#f26a1b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="30" y="8" width="32" height="56" rx="6"/><path d="M14 58c2 14 14 24 30 25m-8-9 9 9-9 7"/></svg><div>Telefonunu yan çevir</div></div>
+<script src="godot.js"></script>
+<script>
+const M={"base.etc2": {"n": 2, "z": 17538843, "r": 26134352, "h": "a9267958"}, "base.s3tc": {"n": 2, "z": 17778173, "r": 26134352, "h": "28fc1ae0"}, "canyon": {"n": 1, "z": 8615084, "r": 13556136, "h": "5e834e81"}, "canyon.etc2": {"n": 2, "z": 14984056, "r": 35830292, "h": "c0a582fb"}, "canyon.s3tc": {"n": 2, "z": 15065613, "r": 35830292, "h": "159c6601"}, "city": {"n": 3, "z": 25703749, "r": 28172080, "h": "78596c9c"}, "city.etc2": {"n": 6, "z": 51363694, "r": 129245360, "h": "2ac198a7"}, "city.s3tc": {"n": 6, "z": 52925951, "r": 129245360, "h": "2eb8d612"}, "forest": {"n": 1, "z": 8508591, "r": 14252168, "h": "31c4c040"}, "forest.etc2": {"n": 1, "z": 2995568, "r": 19748920, "h": "163e3b84"}, "forest.s3tc": {"n": 1, "z": 2881372, "r": 19748920, "h": "14264e66"}, "trees.etc2": {"n": 3, "z": 20502552, "r": 31811328, "h": "189cd92c"}, "trees.s3tc": {"n": 3, "z": 20077939, "r": 31811328, "h": "524ffa83"}, "wasm": {"n": 2, "z": 9538443, "r": 32012415, "h": "391bc2b7"}};
+const $=i=>document.getElementById(i), touch=matchMedia('(hover: none) and (pointer: coarse)').matches, MB=1048576;
+const say=t=>{$('note').textContent=t}, fail=t=>{say(t);$('bar').hidden=true;$('play').hidden=false;$('play').textContent='YENİDEN DENE';$('play').onclick=()=>location.reload()};
+const gl=document.createElement('canvas').getContext('webgl2');
+// ekran kartının okuyabildiği doku türü: bilgisayarda s3tc, telefonda etc2
+const fmt=gl&&(gl.getExtension('WEBGL_compressed_texture_s3tc')?'s3tc':gl.getExtension('WEBGL_compressed_texture_etc')?'etc2':'');
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+
+// bir dosyayı parça parça indir, sonra aç. on(n): inen bayt
+async function pull(name,on){
+  const m=M[name], parts=Array(m.n); let next=0;
+  const one=async()=>{for(let i;(i=next++)<m.n;)for(let k=0;;k++){let got=0;
+    try{
+      const r=await rawFetch(`d/${name}.${i}.bin?${m.h}`); if(!r.ok)throw Error(r.status);
+      const rd=r.body.getReader(), c=[];
+      for(let q;!(q=await rd.read()).done;){c.push(q.value);got+=q.value.length;on(q.value.length)}
+      parts[i]=new Blob(c); break;
+    }catch(e){on(-got); if(k>=4)throw e; await wait(700*(k+1))}}};
+  await Promise.all([one(),one(),one()]);
+  return new Blob(parts).stream().pipeThrough(new DecompressionStream('gzip'));
+}
+const bytes=async s=>new Response(s).arrayBuffer();
+
+const rawFetch=window.fetch.bind(window); let wasm;
+window.fetch=(u,o)=>String(u?.url||u).endsWith('index.wasm')?wasm.then(s=>new Response(s,{headers:{'Content-Type':'application/wasm'}})):rawFetch(u,o);
+
+const engine=new Engine({canvas:$('canvas'),executable:'index',args:[],canvasResizePolicy:2,focusCanvas:true,experimentalVK:false,gdextensionLibs:[],fileSizes:{},emscriptenPoolSize:8,godotPoolSize:4});
+
+// oyunun sayfadan istedikleri
+const jobs={}; let answer='', guard=false;
+window.YK={
+  clip:null,
+  need(q){ if(jobs[q]&&!jobs[q].err)return; const ns=[q,`${q}.${fmt}`].filter(n=>M[n]);
+    const j=jobs[q]={got:0,all:ns.reduce((a,n)=>a+M[n].z,0),files:[],done:false,err:false};
+    (async()=>{for(const n of ns){const b=await bytes(await pull(n,x=>j.got+=x)); engine.copyToFS(`/tmp/pk/${n}.pck`,b); j.files.push(`/tmp/pk/${n}.pck`)} j.done=true})().catch(e=>{console.error(e);j.err=true}); },
+  state(l){const a=l.split(',').map(q=>jobs[q]);return [a.reduce((s,j)=>s+j.got,0)/MB,a.reduce((s,j)=>s+j.all,0)/MB,+a.every(j=>j.done),+a.some(j=>j.err)].join(';')},
+  files:q=>jobs[q].files.join(';'), drop(){},
+  full(on){const d=document,e=d.documentElement; if(on&&!d.fullscreenElement)e.requestFullscreen?.({navigationUI:'hide'}).catch(()=>{}); else if(!on&&d.fullscreenElement)d.exitFullscreen()},
+  ask(t,v,n){answer='';$('askl').textContent=t;$('askin').value=v;$('askin').maxLength=n;$('ask').hidden=false;$('askin').focus();$('askin').select()},
+  answer(){const a=answer;answer='';return a},
+  paste(){YK.clip=null;(navigator.clipboard?.readText?.()||Promise.reject()).then(t=>YK.clip=t,()=>YK.clip='')},
+  copy(t){const old=()=>{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();try{document.execCommand('copy')}catch{}a.remove();$('canvas').focus()};(navigator.clipboard?.writeText?.(t)||Promise.reject()).catch(old)},
+  riding(on){guard=on;window.__r=on}
+};
+const shut=v=>{answer=v;$('ask').hidden=true;$('askin').blur();$('canvas').focus()};
+$('askok').onclick=()=>shut('1'+$('askin').value); $('askno').onclick=()=>shut('0');
+$('askin').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')shut('1'+$('askin').value);if(e.key==='Escape')shut('0')};
+addEventListener('beforeunload',e=>{if(guard&&!touch)e.preventDefault()});       // sürerken Ctrl+W ile yanlışlıkla kapanmasın
+
+const up=matchMedia('(orientation: portrait)'); let on=false;
+const side=()=>{$('turn').hidden=!(touch&&on&&up.matches&&$('ask').hidden)}; up.addEventListener('change',side);
+
+(async()=>{
+  if(!gl)return fail('Tarayıcında WebGL 2 kapalı ya da yok. Chrome, Edge, Firefox ya da Safari’nin güncel sürümüyle dene.');
+  if(!fmt||!self.DecompressionStream)return fail('Bu tarayıcı oyunu açamıyor. Güncel Chrome, Edge, Firefox ya da Safari ile dene.');
+  const all=M.wasm.z+M['base.'+fmt].z; let got=0;
+  const tick=n=>{got+=n;$('bar').firstChild.style.width=100*got/all+'%';say(`Oyun iniyor  ${Math.floor(got/MB)} / ${Math.ceil(all/MB)} MB`)};
+  wasm=pull('wasm',tick);
+  const [,b]=await Promise.all([engine.init('index'),pull('base.'+fmt,tick).then(bytes)]);
+  await engine.preloadFile(b,'base.pck');
+  say(touch?'Ses açık daha güzel.':'Klavye ya da oyun koluyla oynanır.'); $('bar').hidden=true; $('play').hidden=false; $('play').focus();
+  $('play').onclick=async()=>{
+    $('play').hidden=true; say('Açılıyor…');
+    if(touch){try{await document.documentElement.requestFullscreen({navigationUI:'hide'});await screen.orientation.lock('landscape')}catch{}}
+    await wait(60);
+    try{await engine.start({args:['--main-pack','base.pck']})}catch(e){console.error(e);return fail('Oyun açılamadı. Sayfayı yenileyip tekrar dene.')}
+    on=true; side(); $('boot').remove(); $('canvas').focus();
+  };
+})().catch(e=>{console.error(e);fail('İndirme yarıda kaldı. İnternetini kontrol et.')});
+</script>
+</body>
+</html>
