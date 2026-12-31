@@ -74,8 +74,12 @@ export function makeObjects(stars,dso){const o=[{id:'ay',ad:'Ay',alt:'Uydu',k:'m
  for(const q of dso)o.push({id:q.kod,ad:q.ad||q.kod,alt:q.ad?`${q.kod} · ${q.tur}`:q.tur,k:'deep',q,eq:{ra:q.ra,dec:q.dec}});for(const s of stars)if(s[4]&&s[2]<3.6)o.push({id:'s-'+s[4],ad:s[4],alt:'Yıldız',k:'star',m:s[2],eq:{ra:s[0],dec:s[1]}});return o}
 export const pos=(o,t,p)=>o.k=='moon'?moon(t,p):horizontal(o.k=='planet'?planet(o.id,t).eq:o.eq,t,p);
 export const mag=(o,t)=>o.k=='moon'?-12:o.k=='planet'?planet(o.id,t).mag:o.k=='deep'?o.q.kadir:o.m;
-export function verdict(o,alt,t,ap,s){if(o.k=='moon')return alt>0?[3,'Kraterler ve dağlar net seçilir']:[0,'Ufkun altında'];if(o.k=='deep')return vDeep(o.q,alt,ap,s);const v=vPoint(mag(o,t),alt,ap,s);if(o.k=='star'||!v[0]||alt<15)return v;
- const x={'Jüpiter':'Bulut kuşakları ve dört büyük uydusu görünür','Satürn':'Halkaları görünür','Venüs':'Ay gibi evreleri görünür','Mars':'Küçük turuncu bir disk','Merkür':'Çok küçük, evresi zor seçilir'}[o.id];return x?[v[0],x]:[min(v[0],2),'Yıldız gibi, minik mavimsi bir nokta']}
+// Gezegen ve parlak yıldız alçaktayken solmaz, hava titreştiği için bulanıklaşır
+export const lbl=(o,v)=>!v||o.k=='deep'?V[v]:o.id=='Uranüs'||o.id=='Neptün'?'Minik nokta':v>2?V[3]:o.k=='star'?'Titrek':'Bulanık';
+export function verdict(o,alt,t,ap,s){if(o.k=='deep')return vDeep(o.q,alt,ap,s);if(alt<=0)return[0,'Ufkun altında'];const lw=`Parlak ama ufka çok yakın (${Math.floor(alt)}°). Hava titreştirir, ayrıntı seçilmez`;
+ if(o.k=='moon')return alt<12?[2,lw]:[3,'Kraterler ve dağlar net seçilir'];if(o.k=='star')return alt<12?[2,lw]:vPoint(mag(o,t),alt,ap,s);const m=mag(o,t);
+ if(o.id=='Uranüs'||o.id=='Neptün'){const v=vPoint(m,alt,ap,s);return v[0]?[min(v[0],o.id=='Uranüs'?2:1),'Yıldız gibi, minik mavimsi bir nokta. Halka ya da şekil görünmez']:v}
+ if(alt<12)return[alt<5?1:2,lw];const x={'Jüpiter':'Bulut kuşakları ve dört büyük uydusu görünür','Satürn':'Halkaları görünür','Venüs':'Ay gibi evreleri görünür','Mars':'Küçük turuncu bir disk','Merkür':'Çok küçük, evresi zor seçilir'}[o.id];return alt<25?[2,x+'. Alçakta olduğu için biraz titrer']:[3,x]}
 // bulut
 export const NX=13,NY=8;const gla=j=>BOX.s+(BOX.n-BOX.s)*j/(NY-1),glo=i=>BOX.w+(BOX.e-BOX.w)*i/(NX-1);
 export function gridURL(k){const a=[],o=[];for(let j=k*2;j<k*2+2;j++)for(let i=0;i<NX;i++){a.push(gla(j).toFixed(3));o.push(glo(i).toFixed(3))}return`https://api.open-meteo.com/v1/forecast?latitude=${a}&longitude=${o}&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high&timeformat=unixtime&timezone=GMT&forecast_days=8`}
