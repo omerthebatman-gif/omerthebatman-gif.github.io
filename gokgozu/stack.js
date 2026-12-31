@@ -30,12 +30,13 @@ function plane(v,w,h,c){const P=[],G=12;for(let j=0;j<G;j++)for(let i=0;i<G;i++)
  let k=P,o=[0,0,0];for(let it=0;it<4;it++){let n=k.length,sx=0,sy=0,sz=0,xx=0,yy=0,xy=0,xz=0,yz=0;for(const[x,y,z]of k){sx+=x;sy+=y;sz+=z;xx+=x*x;yy+=y*y;xy+=x*y;xz+=x*z;yz+=y*z}const X=xx-sx*sx/n,Y=yy-sy*sy/n,Q=xy-sx*sy/n,A=xz-sx*sz/n,B=yz-sy*sz/n,D=X*Y-Q*Q;if(!(D>1e-9))break;const p=(A*Y-B*Q)/D,q=(B*X-A*Q)/D;o=[p,q,(sz-p*sx-q*sy)/n];const e=P.map(r=>[r[2]-o[0]*r[0]-o[1]*r[1]-o[2],r]).sort((a,b)=>a[0]-b[0]);k=e.slice(0,G*G*.65|0).map(r=>r[1])}return o}
 export function finish(src,w,h,m,k,renk=.5){const v=src.slice(),n=w*h,o=new Uint8ClampedArray(n*4);
  if(m=='deep'){const B=[0,1,2].map(c=>plane(v,w,h,c));for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i+=3)for(let c=0;c<3;c++)v[i+c]-=B[c][0]*((x+.5)/w-.5)+B[c][1]*((y+.5)/h-.5)+B[c][2];
-  const L=[];for(let i=0;i<n;i+=Math.max(1,n/30000|0))L.push((v[i*3]+2*v[i*3+1]+v[i*3+2])/4);const S=L.sort((a,b)=>a-b),med=S[S.length>>1],sg=Math.max(.15,(med-S[S.length*.16|0]));
+  const L=[];for(let i=0;i<n;i+=Math.max(1,n/30000|0))L.push((v[i*3]+2*v[i*3+1]+v[i*3+2])/4);const S=L.sort((a,b)=>a-b),med=S[S.length>>1],sg=Math.max(.06,(med-S[S.length*.16|0]));
   // Beyaz dengesi yalnızca noktasal yıldızlardan (ortanca); bulutsu renkleri hesaba girmez
   const g={w:w>>1,h:h>>1,v:new Float32Array((w>>1)*(h>>1))};for(let y=0;y<g.h;y++)for(let x=0;x<g.w;x++){const i=(y*2*w+x*2)*3;let a=0;for(const z of[i,i+3,i+w*3,i+w*3+3])a+=v[z]+2*v[z+1]+v[z+2];g.v[y*g.w+x]=a/16}
   const U=[[],[]];for(const z of findStars(g,60)){const X=Math.round(z.x*2),Y=Math.round(z.y*2);if(X<9||Y<9||X>w-10||Y>h-10)continue;const t=[0,0,0],e=[0,0,0];let ne=0,nt=0,sat=false;for(let y=-8;y<=8;y++)for(let x=-8;x<=8;x++){const r=Math.hypot(x,y),i=((Y+y)*w+X+x)*3;if(r<=3){nt++;for(let c=0;c<3;c++){t[c]+=v[i+c];if(src[i+c]>248)sat=true}}else if(r>6&&r<=8){ne++;for(let c=0;c<3;c++)e[c]+=v[i+c]}}if(sat)continue;const p=t.map((x,c)=>x-e[c]*nt/ne);if(Math.min(...p)>0){U[0].push(p[1]/p[0]);U[1].push(p[1]/p[2])}}
   const mid=a=>a.length<5?1:Math.max(.6,Math.min(1.7,a.sort((x,y)=>x-y)[a.length>>1])),W=[mid(U[0]),1,mid(U[1])];
-  const q=1+60*k*k,d=Math.asinh(q),bl=med+sg*.6;
+  // Kare sayısı arttıkça gürültü azalır, o kadar çok parlatılabilir
+  const q=1+Math.min(900*k*k,130*k/sg),d=Math.asinh(q),bl=med+sg*.4;
   for(let i=0,j=0;i<n*3;i+=3,j+=4){let r=v[i]*W[0],g=v[i+1]*W[1],b=v[i+2]*W[2];const a=(r+2*g+b)/4,l=a-bl;if(l<=0){o[j]=o[j+1]=o[j+2]=7;o[j+3]=255;continue}
    const y=255*Math.asinh(q*l/255)/d,z=Math.min(1,Math.max(0,(a-med)/sg-2)/8)*renk*2,f=y/Math.max(a,1e-3);r=y+(r-a)*f*z;g=y+(g-a)*f*z;b=y+(b-a)*f*z;
    // Taşan rengi kırpmak yerine beyaza yaklaştır: ton kaymaz
