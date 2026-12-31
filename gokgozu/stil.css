@@ -25,3 +25,4 @@ dialog{border:0;padding:0;background:var(--bg);color:#fff;width:100%;max-width:5
 #kirmizi,body.red #dB::after{content:"";position:fixed;inset:0;background:#d90000;mix-blend-mode:multiply;pointer-events:none;z-index:9999}#dB{position:relative;background:var(--bg);isolation:isolate}body.red #dB::after{position:absolute}#kirmizi{display:none}body.red #kirmizi{display:block}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .koyu{filter:invert(1) hue-rotate(200deg) brightness(.72) contrast(.95) saturate(.35)}
+.dur{background:var(--bg)}.view{height:42vh}#cN:empty{display:none}#cN{margin:10px 0 0}
