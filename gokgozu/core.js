@@ -55,14 +55,20 @@ const YAKIN=[['Gebze',40.8,29.43,400],['Kocaeli',40.77,29.94,900],['Çorlu',41.1
 export const skyBase=(a,o)=>21.9-2.5*log10(1+[...ILCE,...YAKIN].reduce((g,c)=>g+4.5*c[3]*pow(km(a,o,c[1],c[2])+5,-2.5),0));
 export const bortle=s=>s>21.75?1:s>21.6?2:s>21.3?3:s>20.3?4:s>19.25?5:s>18.5?6:s>18?7:s>17.5?8:9;
 // görünürlük
-export const V=['Görünmez','Zor','Orta','Kolay görünür'];
+export const V=['Görünmez','Çok soluk','Soluk','Net görünür'];
 export function sky(b,malt,lit,salt){let g=pow(10,-.4*b);if(malt>0)g+=pow(10,-7.2)*lit*lit*sd(malt);if(salt>-18)g+=pow(10,-.4*(21.9-(salt+18)*1.1));return-2.5*log10(g)}
 const limit=(ap,s)=>7.93-5*log10(pow(10,4.316-s/5)+1)+5*log10(ap/6)-.4, ext=a=>.25*(1/sd(max(a,4))-1);
 const low=(v,a,r)=>a<15&&v>0?[max(1,v-1),`Ufka çok yakın (${Math.floor(a)}°)`]:[v,r];
-export function vPoint(m,alt,ap,s){if(alt<=0)return[0,'Ufkun altında'];m+=ext(alt);const l=limit(ap,s),v=m<l-3?3:m<l-1.2?2:m<l?1:0;return low(v,alt,v==0?'Bu gökyüzünde teleskobunun sınırından sönük':v==1?'Sınıra yakın, zor seçilir':'Yeterince parlak')}
-export function vDeep(o,alt,ap,s){if(alt<=0)return[0,'Ufkun altında'];if(o.tur=='açık küme'||o.tur=='çift yıldız')return vPoint(o.kadir+(o.tur=='açık küme'?1.5:0),alt,ap,s);
- const m=o.kadir+ext(alt);if(m>limit(ap,s))return[0,'Bu gökyüzünde teleskobunun sınırından sönük'];const c0=o.tur=='bulutsu'?.05:o.tur=='gezegenimsi'?1:o.tur=='küresel küme'?.12:o.a*o.b>600?.05:.15,
- sb=m+2.5*log10(max(.05,PI/4*o.a*o.b*c0)*3600),c=pow(10,-.4*(sb-s)),v=c>.6?3:c>.2?2:c>.05?1:0;return low(v,alt,['Işığı çok yayılmış, gökyüzü aydınlığında kaybolur','Silik bir leke; gözün karanlığa alışmalı','Hafif bulanık bir leke gibi görünür','Zemine göre belirgin'][v])}
+export function vPoint(m,alt,ap,s){if(alt<=0)return[0,'Ufkun altında'];m+=ext(alt);const l=limit(ap,s),v=m<l-3.5?3:m<l-2?2:m<l-.7?1:0;return low(v,alt,v==0?'Bu gökyüzünde teleskobunun sınırından sönük':v==1?'Sınıra yakın, zor seçilir':'Yeterince parlak')}
+// Katalogda bulutsuların çoğuna içindeki kümenin parlaklığı yazılı; gözle görülen bulutsu ışığı yalnız bunlarda biliniyor (parlak bölge, kadir/yay sn²)
+const NEB={M42:17.3,M43:19,M8:19.6,M17:19,M16:21,M20:21,M78:20.5,M1:20.6};
+export function vDeep(o,alt,ap,s){if(alt<=0)return[0,'Ufkun altında'];const l=limit(ap,s),e=ext(alt),city=s<18.6;
+ if(o.tur=='açık küme'||o.tur=='çift yıldız'){const n=o.tur=='açık küme',v=o.kadir+e+(n?Math.min(3,1.5+Math.max(0,Math.log10(o.a/10))*1.2):0),k=l-v,r=k>4.2?3:k>2.4?2:k>.9?1:0;return low(r,alt,['Yıldızları bu gökyüzünde seçilmez','Sadece birkaç parlak yıldızı seçilir','Parlak yıldızları görünür, sönükleri kaybolur','Yıldızları tek tek görünür'][r])}
+ const pn=o.tur=='gezegenimsi',c0=o.tur=='küresel küme'?.12:o.a*o.b>600?.05:.15;
+ const sb=(o.tur=='bulutsu'||o.tur=='süpernova kalıntısı'?NEB[o.kod]??23:o.kadir+2.5*log10(max(.05,PI/4*o.a*o.b*(pn?1:c0))*3600))+e,c=pow(10,-.4*(sb-s)),k=l-o.kadir-e;
+ let v=c>3?3:c>.55?2:c>.14?1:0;if(k<1)v=0;else if(k<2.8)v=min(v,1);else if(k<4.5)v=min(v,2);
+ if(pn)v=min(v,2);
+ return low(v,alt,pn?['Bu gökyüzünde seçemezsin','Minicik; bulanık bir yıldız sanırsın, yerini bilmeden bulamazsın','Küçük, soluk gri bir leke. Yüksek büyütme ister'][v]:[city?'Şehir ışığında kaybolur':'Işığı çok yayılmış, zeminden ayrılmaz','Zor seçilen bir leke; tam yerini bilmen gerekir','Gri, soluk bir leke. Fotoğraflardaki gibi renkli değil','Zeminden rahat ayrılır'][v])}
 // cisimler
 export function makeObjects(stars,dso){const o=[{id:'ay',ad:'Ay',alt:'Uydu',k:'moon'},...PLANETS.map(n=>({id:n,ad:n,alt:'Gezegen',k:'planet'}))];
  for(const q of dso)o.push({id:q.kod,ad:q.ad||q.kod,alt:q.ad?`${q.kod} · ${q.tur}`:q.tur,k:'deep',q,eq:{ra:q.ra,dec:q.dec}});for(const s of stars)if(s[4]&&s[2]<3.6)o.push({id:'s-'+s[4],ad:s[4],alt:'Yıldız',k:'star',m:s[2],eq:{ra:s[0],dec:s[1]}});return o}
