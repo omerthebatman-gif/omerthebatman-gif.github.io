@@ -1,4 +1,4 @@
-import * as C from './core.js';
+import * as C from './core.js?v=3';
 const $=i=>document.getElementById(i),R=Math.PI/180,TZ='Europe/Istanbul';
 const st={get(k,d){try{return JSON.parse(localStorage.getItem('gg-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('gg-'+k,JSON.stringify(v))}catch{}}};
 const F=o=>{const f=new Intl.DateTimeFormat('tr-TR',{timeZone:TZ,...o});return t=>f.format(t)},hm=F({hour:'2-digit',minute:'2-digit'}),dS=F({day:'numeric',month:'short',weekday:'short'}),dF=F({day:'numeric',month:'long',weekday:'short',hour:'2-digit',minute:'2-digit'}),hr=F({hour:'2-digit',hourCycle:'h23'});
@@ -18,14 +18,16 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(+b.dataset.t
 const dlg=$('dlg');dlg.onclick=e=>{if(e.target==dlg||e.target.closest('.x'))dlg.close()};
 function open(h){$('dB').innerHTML='<button class="x">Kapat</button>'+h;if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
 // ---- hava verisi
-async function get(u){const r=await fetch(u,{signal:AbortSignal.timeout(25000)});if(!r.ok)throw Error(r.status);return r.json()}
+async function get(u,n=2){try{const r=await fetch(u,{signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error(r.status);return await r.json()}catch(e){if(n<=0)throw e;await new Promise(r=>setTimeout(r,800));return get(u,n-1)}}
+const getGrid=async()=>C.parseGrid((await Promise.all([0,1,2,3].map(k=>get(C.gridURL(k))))).flat());
 let lid=0,gridAt=0,fcAt=0;
 function calcNights(){const p=new Intl.DateTimeFormat('en-CA',{timeZone:TZ}).format(now()),noon=Date.parse(p+'T12:00:00+03:00')-(+hr(now())<8?864e5:0);nights=[...Array(7)].map((_,i)=>C.scoreNight(fc,noon+i*864e5,place)).filter(Boolean)}
 async function load(force){const id=++lid,p=place;loading=true;err='';
  const s=st.get('hava');if(s&&!grid&&s.g){grid=s.g;gridAt=s.gt;hour=C.gIndex(grid,now())}if(s&&s.k==p.lat+','+p.lon&&!fc.length){fc=s.f;fcAt=s.ft;calcNights()}drawAll();
- try{const[g,f]=await Promise.all([force||now()-gridAt>3e6?get(C.gridURL()).then(C.parseGrid):null,get(C.fcURL(p)).then(C.parseFc)]);if(id!=lid)return;
-  if(g){const w=grid?.t[hour]??now();grid=g;gridAt=now();hour=C.gIndex(g,w)}fc=f;fcAt=now();calcNights();st.set('hava',{g:grid,gt:gridAt,f:fc,ft:fcAt,k:p.lat+','+p.lon})}
- catch{if(id!=lid)return;err=grid||fc.length?`İnternet yok. ${hm(fcAt||gridAt)} tarihli kayıt gösteriliyor.`:'Hava verisi alınamadı. İnternetini kontrol et.';if(grid||fc.length)toast(err)}
+ const keep=()=>st.set('hava',{g:grid,gt:gridAt,f:fc,ft:fcAt,k:p.lat+','+p.lon});
+ const r=await Promise.allSettled([get(C.fcURL(p)).then(j=>{if(id!=lid)return;fc=C.parseFc(j);fcAt=now();calcNights();keep();drawNight()}),
+  force||now()-gridAt>3e6?getGrid().then(g=>{if(id!=lid)return;const w=grid?.t[hour]??now();grid=g;gridAt=now();hour=C.gIndex(g,w);keep();drawMap();fogAt=0}):0]);
+ if(id!=lid)return;if(r.some(x=>x.status=='rejected')){err=grid||fc.length?`Yeni veri alınamadı. ${hm(Math.min(...[fcAt,gridAt].filter(Boolean)))} tarihli kayıt gösteriliyor.`:'Hava verisi alınamadı. İnternetini kontrol et.';toast(err)}
  loading=false;drawAll()}
 function drawAll(){drawMap();drawNight();fogAt=0;sceneAt=0}
 function setPlace(lat,lon,ad){if(!C.inside(lat,lon)){toast('Orası İstanbul haritasının dışında.');return}place={ad:ad||C.nearest(lat,lon),lat,lon};st.set('yer',place);fc=[];nights=[];pick=0;pin.setLatLng([lat,lon]);if(!map.getBounds().contains([lat,lon]))map.panTo([lat,lon]);load()}

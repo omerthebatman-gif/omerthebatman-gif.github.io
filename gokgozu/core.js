@@ -72,7 +72,7 @@ export function verdict(o,alt,t,ap,s){if(o.k=='moon')return alt>0?[3,'Kraterler 
  const x={'Jüpiter':'Bulut kuşakları ve dört büyük uydusu görünür','Satürn':'Halkaları görünür','Venüs':'Ay gibi evreleri görünür','Mars':'Küçük turuncu bir disk','Merkür':'Çok küçük, evresi zor seçilir'}[o.id];return x?[v[0],x]:[min(v[0],2),'Yıldız gibi, minik mavimsi bir nokta']}
 // bulut
 export const NX=13,NY=8;const gla=j=>BOX.s+(BOX.n-BOX.s)*j/(NY-1),glo=i=>BOX.w+(BOX.e-BOX.w)*i/(NX-1);
-export function gridURL(){const a=[],o=[];for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){a.push(gla(j).toFixed(3));o.push(glo(i).toFixed(3))}return`https://api.open-meteo.com/v1/forecast?latitude=${a}&longitude=${o}&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high&timeformat=unixtime&timezone=GMT&forecast_days=8`}
+export function gridURL(k){const a=[],o=[];for(let j=k*2;j<k*2+2;j++)for(let i=0;i<NX;i++){a.push(gla(j).toFixed(3));o.push(glo(i).toFixed(3))}return`https://api.open-meteo.com/v1/forecast?latitude=${a}&longitude=${o}&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high&timeformat=unixtime&timezone=GMT&forecast_days=8`}
 export function parseGrid(a){if(!Array.isArray(a)||a.length!=NX*NY)throw Error('bulut');const t=a[0].hourly.time;let n=t.findIndex((_,i)=>a.some(l=>l.hourly.cloud_cover[i]==null));if(n<0)n=t.length;if(!n)throw Error('bulut');
  const g=k=>t.slice(0,n).map((_,i)=>a.map(l=>Math.round(l.hourly[k][i]??0)));return{t:t.slice(0,n).map(x=>x*1000),c:g('cloud_cover'),l:g('cloud_cover_low'),m:g('cloud_cover_mid'),h:g('cloud_cover_high')}}
 export const gIndex=(g,t)=>max(0,min(g.t.length-1,Math.round((t-g.t[0])/36e5)));
