@@ -1,5 +1,5 @@
 // Teleskobun Wi-Fi ağında internet yokken de açılsın: önce ağ, olmazsa kayıt
-const A='gokgozu-1',F=['./','index.html','stil.css','leaflet.css','leaflet.js','app.js','core.js','stack.js','ilce.js','stars.json','dso.json','constellations.json','manifest.webmanifest','icon-180.png','icon-192.png'];
+const A='gokgozu-2',F=['./','index.html','stil.css','leaflet.css','leaflet.js','app.js','core.js','stack.js','ilce.js','stars.json','dso.json','constellations.json','manifest.webmanifest','icon-180.png','icon-192.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(A).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('gokgozu-')&&x!=A).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{if(e.request.method!='GET'||!e.request.url.startsWith(self.registration.scope))return;

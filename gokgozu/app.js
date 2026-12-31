@@ -31,18 +31,17 @@ function drawAll(){drawMap();drawNight();fogAt=0;sceneAt=0}
 function setPlace(lat,lon,ad){if(!C.inside(lat,lon)){toast('Orası İstanbul haritasının dışında.');return}place={ad:ad||C.nearest(lat,lon),lat,lon};st.set('yer',place);fc=[];nights=[];pick=0;pin.setLatLng([lat,lon]);if(!map.getBounds().contains([lat,lon]))map.panTo([lat,lon]);load()}
 // ---- harita
 const B=[[C.BOX.s,C.BOX.w],[C.BOX.n,C.BOX.e]],map=L.map('map',{zoomControl:false,maxBounds:[[40.3,27.2],[42,30.7]],minZoom:8,maxZoom:14}).setView([place.lat,place.lon],10);map.attributionControl.setPrefix('');
-L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{subdomains:'abcd',attribution:'© OpenStreetMap, © CARTO · Open-Meteo · EUMETSAT · NASA'}).addTo(map);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{className:'koyu',attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Open-Meteo · EUMETSAT · NASA'}).addTo(map);
 const pin=L.marker([place.lat,place.lon],{icon:L.divIcon({className:'pin',iconSize:[26,26]}),interactive:false}).addTo(map);map.on('click',e=>setPlace(e.latlng.lat,e.latlng.lng));
 const cc=document.createElement('canvas');cc.width=200;cc.height=120;const cx=cc.getContext('2d');
-map.createPane('isik').style.zIndex=350;map.createPane('bulut').style.zIndex=360;map.createPane('ad').style.zIndex=370;map.getPane('ad').style.pointerEvents='none';
-L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}{r}.png',{subdomains:'abcd',pane:'ad'}).addTo(map);
+map.createPane('isik').style.zIndex=350;map.createPane('bulut').style.zIndex=360;
 let oB,oU,oI,showB=st.get('bulut',true),showU=false,showI=false,uAt=0,lastH=-1,lastG;
 const bbox=(()=>{const x=l=>l*111319.49079327,y=l=>Math.log(Math.tan((45+l/2)*R))*6378137;return[x(C.BOX.w),y(C.BOX.s),x(C.BOX.e),y(C.BOX.n)].map(Math.round).join()})();
 function img(u,pane,op,no){const o=L.imageOverlay(u,B,{opacity:op,pane});o.on('error',no);return o}
 function drawMap(){$('yerAd').textContent=place.ad;$('yerB').textContent='Bortle '+C.bortle(C.skyBase(place.lat,place.lon));$('cBulut').classList.toggle('on',showB&&!showU);$('cUydu').classList.toggle('on',showU);$('cIsik').classList.toggle('on',showI);$('time').hidden=showU||!grid;
  $('mapInfo').textContent=showU?'Meteosat’ın en son görüntüsü. Gri ve beyaz: bulut. Gece görülen sarı ışıklar sabit şehir haritasıdır.':grid?'':loading?'Bulutlar yükleniyor…':err;
  if(!grid&&!loading){const b=document.createElement('button');b.className='txt';b.textContent='Tekrar dene';b.onclick=()=>load(true);$('mapInfo').append(b)}
- if(grid){hour=Math.min(hour,grid.t.length-1);if(hour!=lastH||grid!=lastG){lastH=hour;lastG=grid;const d=cx.createImageData(200,120);C.cloudImage(grid,hour,d.data,200,120);cx.putImageData(d,0,0);const u=cc.toDataURL();if(!oB)oB=L.imageOverlay(u,B,{pane:'bulut',opacity:.9});else oB.setUrl(u)}
+ if(grid){hour=Math.min(hour,grid.t.length-1);if(hour!=lastH||grid!=lastG){lastH=hour;lastG=grid;const d=cx.createImageData(200,120);C.cloudImage(grid,hour,d.data,200,120);cx.putImageData(d,0,0);const u=cc.toDataURL();if(!oB)oB=L.imageOverlay(u,B,{pane:'bulut',opacity:.82});else oB.setUrl(u)}
   $('tS').max=grid.t.length-1;$('tS').value=hour;$('tAd').textContent=dF(grid.t[hour]);const c=Math.round(C.samp(grid.c[hour],place.lat,place.lon)*100);$('tB').textContent=`%${c} bulut`;$('tB').style.color=col(100-c)}
  const v=(o,s)=>o&&(s?o.addTo(map):o.remove());v(oB,showB&&!showU);v(oU,showU);v(oI,showI)}
 $('tS').oninput=e=>{hour=+e.target.value;drawMap()};$('now').onclick=()=>{if(playT)play();hour=C.gIndex(grid,now());drawMap()};
