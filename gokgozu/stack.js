@@ -58,6 +58,7 @@ if(typeof WorkerGlobalScope!='undefined'&&self instanceof WorkerGlobalScope){let
  async function run(q){const r={id:q.id};
   if(q.op=='new'){S=new Stacker(q.mode);A=best=null}
   else if(q.op=='score')r.v=sharp(luma(new Uint8ClampedArray(q.buf),q.w,q.h,2));
+  else if(q.op=='qual'){const g=luma(new Uint8ClampedArray(q.buf),q.w,q.h,2);r.q=quality(g,findStars(g))}
   else if(q.op=='rate'){const g=luma(new Uint8ClampedArray(q.buf),q.w,q.h,2);r.v=rate(quality(g,findStars(g)))}
   else if(q.op=='add'){r.ok=S.add(new Uint8ClampedArray(q.buf),q.w,q.h,q.gate);r.n=S.n;r.rej=S.rej;if(q.show&&S.n){const p=small(S);r.w=p.w;r.h=p.h;r.img=finish(p.o,p.w,p.h,S.m,.5).buffer}}
   else if(q.op=='cut'){cut();r.n=best?.n||0}
