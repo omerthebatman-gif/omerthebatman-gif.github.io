@@ -1,4 +1,4 @@
-import * as C from './core.js?v=11';
+import * as C from './core.js?v=12';
 const N=window.Yerel,$=i=>document.getElementById(i),R=Math.PI/180,TZ='Europe/Istanbul';
 const st={get(k,d){try{return JSON.parse(localStorage.getItem('gg-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('gg-'+k,JSON.stringify(v))}catch{}}};
 const F=o=>{const f=new Intl.DateTimeFormat('tr-TR',{timeZone:TZ,...o});return t=>f.format(t)},hm=F({hour:'2-digit',minute:'2-digit'}),dS=F({day:'numeric',month:'short',weekday:'short'}),dF=F({day:'numeric',month:'long',weekday:'short',hour:'2-digit',minute:'2-digit'}),hr=F({hour:'2-digit',hourCycle:'h23'});
@@ -12,7 +12,8 @@ function skyNow(t){return C.sky(C.skyBase(place.lat,place.lon),C.moon(t,place).a
 // ---- kırmızı mod, sekmeler
 if(st.get('kirmizi',false))document.body.classList.add('red');
 document.addEventListener('click',e=>{if(!e.target.closest('.red.ico'))return;const on=document.body.classList.toggle('red');st.set('kirmizi',on)});
-function go(t){if(run&&t!=3){toast('Çekim sürüyor. Önce Bitir’e bas.');return}tab=t;document.querySelectorAll('section').forEach((s,i)=>s.classList.toggle('on',i==t));document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('on',i==t));if(t==0)map.invalidateSize();if(t==2)skyStart();if(t!=3)camStop();if(t!=0&&playT)play()}
+let hazir=false,bekle=null;
+function go(t){if(!hazir){bekle=t;return}if(run&&t!=3){toast('Çekim sürüyor. Önce Bitir’e bas.');return}tab=t;document.querySelectorAll('section').forEach((s,i)=>s.classList.toggle('on',i==t));document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('on',i==t));if(t==0)map.invalidateSize();if(t==2)skyStart();if(t!=3)camStop();if(t!=0&&playT)play()}
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('[data-t]');if(b)go(+b.dataset.t)};
 // ---- pencere
 const dlg=$('dlg');dlg.onclick=e=>{if(e.target==dlg||e.target.closest('.x'))dlg.close()};
@@ -105,7 +106,7 @@ function drawSky(){const t=now(),W=cv.clientWidth,H=cv.clientHeight,d=Math.min(3
   const wait=mode=='sensor'&&off==null,key=(b?.id||'')+(target?.id||'')+Math.round(fix)+wait+mode;if(key!=mid){mid=key;let h='';if(target)h+=`<div class="row"><b>Aranan: ${esc(target.ad)}</b><button class="txt" id="brk">Bırak</button></div>`;if(b){const[v,y]=C.verdict(b,C.pos(b,t,place).alt,t,ap,skyNow(t));h+=objRow(b,v,y)}else h+=`<div class="hint">${wait?'Telefonu bir an yere paralel tut, pusula otursun.':mode!='sensor'?'Parmağınla sürükle, iki parmakla yakınlaş.':Math.abs(fix)>.5?`Pusula düzeltmesi ${dg(fix)}`:'Yön kaymışsa ekranı sağa sola kaydır.'}</div>`;$('skyB').innerHTML=h;if($('brk'))$('brk').onclick=()=>{target=null}}}}
 $('skyB').onclick=e=>{const b=e.target.closest('[data-o]');if(b)detail(byId.get(b.dataset.o),now())};
 // ---- çekim
-const wUrl=N?URL.createObjectURL(new Blob([await(await fetch('stack.js')).text()],{type:'text/javascript'})):'stack.js?v=11';let wk,wid=0;const wp=new Map();function W(m,t){if(!wk){wk=new Worker(wUrl,{type:'module'});wk.onmessage=e=>{const p=wp.get(e.data.id);wp.delete(e.data.id);e.data.err?p?.[1](Error(e.data.err)):p?.[0](e.data)};wk.onerror=()=>{for(const p of wp.values())p[1](Error('işçi'));wp.clear();wk=null}}return new Promise((a,b)=>{m.id=++wid;wp.set(m.id,[a,b]);wk.postMessage(m,t||[])})}
+const wUrl=N?URL.createObjectURL(new Blob([await(await fetch('stack.js')).text()],{type:'text/javascript'})):'stack.js?v=12';let wk,wid=0;const wp=new Map();function W(m,t){if(!wk){wk=new Worker(wUrl,{type:'module'});wk.onmessage=e=>{const p=wp.get(e.data.id);wp.delete(e.data.id);e.data.err?p?.[1](Error(e.data.err)):p?.[0](e.data)};wk.onerror=()=>{for(const p of wp.values())p[1](Error('işçi'));wp.clear();wk=null}}return new Promise((a,b)=>{m.id=++wid;wp.set(m.id,[a,b]);wk.postMessage(m,t||[])})}
 const gc=document.createElement('canvas'),gx=gc.getContext('2d',{willReadFrequently:true});function grab(v,mx){const k=Math.min(1,mx/Math.max(v.videoWidth,v.videoHeight)),w=Math.floor(v.videoWidth*k/2)*2,h=Math.floor(v.videoHeight*k/2)*2;if(gc.width!=w||gc.height!=h){gc.width=w;gc.height=h}gx.drawImage(v.b||v,0,0,w,h);return{buf:gx.getImageData(0,0,w,h).data.buffer,w,h}}
 let deep=false,sure={p:120,d:900},stream,track,run=0;const cam=$('cam');
 const DUR={p:[[30,'30 sn'],[120,'2 dk'],[3600,'1 saat'],[28800,'8 saat']],d:[[120,'2 dk'],[900,'15 dk'],[3600,'1 saat'],[28800,'8 saat']]},K=()=>deep?'d':'p';
@@ -150,7 +151,7 @@ function result(dp,info,old){open(`<h2>Sonuç</h2><p>${info}</p><canvas id="rC">
 async function yedek(){try{const r=await W({op:'peek'});if(!r.n||run){$('yedek').innerHTML='';return}$('yedek').innerHTML=`<div class="card"><h2>Kaydedilmemiş çekim var</h2><p>${dF(r.t)} · ${r.n} kare</p><div class="row"><button class="txt" id="yA">Aç</button><button class="txt" id="yS">Sil</button></div></div>`;$('yA').onclick=async()=>{if(run)return;const x=await W({op:'restore'});if(x.n)result(x.m=='deep',`${x.n} kare birleştirildi`)};$('yS').onclick=async()=>{await W({op:'drop'});yedek()}}catch{}}
 function camStop(){run=0;stream?.getTracks().forEach(t=>t.stop());stream=track=null;cam.srcObject=null;$('vw').hidden=true;$('dGo').textContent='Kamerayı aç';$('zW').hidden=true;if($('mn'))$('mn').hidden=true;$('cnt').textContent='';const l=$('live');l.width=l.width}
 // APK: Camera2. Pozlama, ISO ve odak elle
-let caps=null,pz=null,ms={auto:true,smart:true,e:.5,iso:1600,f:0};const PZ=N?await import('./pozlama.js?v=11'):null;
+let caps=null,pz=null,ms={auto:true,smart:true,e:.5,iso:1600,f:0};const PZ=N?await import('./pozlama.js?v=12'):null;
 const pzT=()=>pz?`${pz.ok?'Kendi seçti':'Ayarlanıyor'}: ${eT(ms.e)} · ISO ${ms.iso}${pz.uz?' · yıldızlar uzamasın diye kısalttı':''}`:'';
 // Kareyi ölçüp pozlamayı düzeltir
 async function tune(f){const o=PZ.olc(new Uint8Array(f.buf),f.w,f.h),c=f.buf.slice(0),q=deep?(await W({op:'qual',buf:c,w:f.w,h:f.h},[c])).q:null;if(!ms.smart||!stream)return;pz=PZ.adim(pz,o,caps,deep,q);if(pz.ch){ms.e=pz.e;ms.iso=pz.iso;nset()}if($('pzT'))$('pzT').textContent=pzT()}
@@ -179,4 +180,5 @@ $('dGo').onclick=async()=>{if(run){run=0;return}
 sw(false);yedek();dlg.addEventListener('close',()=>{if(!run)yedek()});
 // ----
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(!run)camStop()}else{if(wantLock)awake(true);if(stream&&track?.readyState=='ended')camStop();else if(!N)cam.play?.().catch(()=>{});if(now()-fcAt>36e5)load()}});
-load();if(N){tel=(await import('./teleskop.js?v=11')).init({$,toast,open,esc,dir,dg,OBJ,objRow,st,skyNow,place:()=>place,ap:()=>ap});window.geri=()=>{if(dlg.open){dlg.close();return true}if(tab){go(0);return true}return false}}else if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+load();if(N){tel=(await import('./teleskop.js?v=12')).init({$,toast,open,esc,dir,dg,OBJ,objRow,st,skyNow,place:()=>place,ap:()=>ap});window.geri=()=>{if(dlg.open){dlg.close();return true}if(tab){go(0);return true}return false}}else if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+hazir=true;if(bekle!=null)go(bekle);
